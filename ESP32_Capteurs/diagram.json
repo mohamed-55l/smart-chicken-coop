@@ -8,7 +8,7 @@
     { "type": "wokwi-photoresistor-sensor", "id": "ldr", "top": 30, "left": 320, "attrs": {} },
     { "type": "wokwi-potentiometer", "id": "water", "top": 160, "left": 320, "attrs": {} },
     { "type": "wokwi-pushbutton", "id": "button", "top": 300, "left": 320, "attrs": { "color": "green", "xray": "1" } },
-    { "type": "wokwi-lcd1602", "id": "lcd", "top": 350, "left": -150, "attrs": { "pins": "i2c" } }
+    { "type": "board-ssd1306", "id": "oled", "top": 300, "left": -150, "attrs": { "i2cAddress": "0x3c" } }
   ],
   "connections": [
     ["esp:3V3", "dht:VCC", "red", []],
@@ -26,10 +26,10 @@
     ["esp:GND.1", "button:1.l", "black", []],
     ["esp:25", "button:2.l", "green", []],
 
-    ["esp:5V", "lcd:VCC", "red", []],
-    ["esp:GND.1", "lcd:GND", "black", []],
-    ["esp:21", "lcd:SDA", "green", []],
-    ["esp:22", "lcd:SCL", "blue", []]
+    ["esp:3V3", "oled:VCC", "red", []],
+    ["esp:GND.1", "oled:GND", "black", []],
+    ["esp:21", "oled:SDA", "green", []],
+    ["esp:22", "oled:SCL", "blue", []]
   ],
   "dependencies": {}
 }

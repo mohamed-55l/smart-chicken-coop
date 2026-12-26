@@ -10,34 +10,33 @@
     { "type": "wokwi-resistor", "id": "rgreen", "top": 170, "left": 180, "attrs": { "value": "220" } },
     { "type": "wokwi-resistor", "id": "rblue", "top": 240, "left": 180, "attrs": { "value": "220" } },
     { "type": "wokwi-buzzer", "id": "buzzer", "top": 300, "left": 300, "attrs": {} },
-    { "type": "wokwi-a4988", "id": "drv", "top": 430, "left": 180, "attrs": {} },
-    { "type": "wokwi-stepper-motor", "id": "fan", "top": 380, "left": 360, "attrs": { "size": "17", "display": "angle" } }
+    { "type": "wokwi-relay-module", "id": "relay", "top": 430, "left": 180, "attrs": { "transistor": "pnp" } },
+    { "type": "wokwi-resistor", "id": "rfan", "top": 440, "left": 340, "attrs": { "value": "220" } },
+    { "type": "wokwi-led", "id": "fan", "top": 420, "left": 440, "attrs": { "color": "blue", "label": "Fan" } }
   ],
   "connections": [
     ["esp:18", "servo:PWM", "green", []],
     ["esp:5V", "servo:V+", "red", []],
     ["esp:GND.1", "servo:GND", "black", []],
 
-    ["esp:15", "rred:1", "green", []],
+    ["esp:25", "rred:1", "green", []],
     ["rred:2", "rgb:R", "green", []],
-    ["esp:2", "rgreen:1", "green", []],
+    ["esp:26", "rgreen:1", "green", []],
     ["rgreen:2", "rgb:G", "green", []],
-    ["esp:4", "rblue:1", "green", []],
+    ["esp:27", "rblue:1", "green", []],
     ["rblue:2", "rgb:B", "green", []],
     ["rgb:COM", "esp:GND.1", "black", []],
 
     ["esp:23", "buzzer:2", "green", []],
     ["esp:GND.1", "buzzer:1", "black", []],
 
-    ["esp:5", "drv:STEP", "green", []],
-    ["esp:19", "drv:DIR", "yellow", []],
-    ["drv:RESET", "drv:SLEEP", "green", []],
-    ["esp:3V3", "drv:VDD", "red", []],
-    ["esp:GND.2", "drv:GND.LOGIC", "black", []],
-    ["drv:1B", "fan:B-", "black", []],
-    ["drv:1A", "fan:B+", "green", []],
-    ["drv:2A", "fan:A+", "blue", []],
-    ["drv:2B", "fan:A-", "red", []]
+    ["esp:33", "relay:IN", "green", []],
+    ["esp:5V", "relay:VCC", "red", []],
+    ["esp:GND.2", "relay:GND", "black", []],
+    ["esp:5V", "relay:COM", "red", []],
+    ["relay:NO", "rfan:1", "red", []],
+    ["rfan:2", "fan:A", "red", []],
+    ["fan:C", "esp:GND.2", "black", []]
   ],
   "dependencies": {}
 }

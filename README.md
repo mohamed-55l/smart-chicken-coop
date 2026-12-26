@@ -24,18 +24,22 @@ HiveMQ ──MQTT──▶ ThingsBoard Gateway (Docker) ──▶ ThingsBoard Cl
 
 | Folder | Role |
 |---|---|
-| `ESP32_Capteurs/` | Sensor node: DHT22, LDR, water level, button, LCD (Wokwi simulation) |
-| `ESP32_Actionneurs/` | Actuator node: door servo, fan, RGB LED, buzzer (Wokwi simulation) |
+| `ESP32_Capteurs/` | Sensor node: temperature and humidity, light, water level, button, OLED |
+| `ESP32_Actionneurs/` | Actuator node: door servo, fan (relay), RGB LED, buzzer |
 | `gateway_pc/` | Python gateway: automation, AUTO/MANUAL mode, Firebase |
 | `dashboard_angular/` | Web dashboard: measurements, alerts, charts, manual control |
 
 ## Getting started (Windows PowerShell)
 
-**1. ESP32 nodes**: in each ESP32 folder, build the firmware, then start the Wokwi simulation.
+**1. ESP32 nodes**: the same code runs in the Wokwi simulator and on the real board.
 
-```powershell
-pio run
-```
+| Command (in each ESP32 folder) | Use |
+|---|---|
+| `pio run` | Build for the Wokwi simulation |
+| `pio run -e test -t upload` | Test the real parts, without WiFi |
+| `pio run -e maquette -t upload` | Full program on the real board |
+
+For the real board, follow [WIRING.md](WIRING.md).
 
 **2. Python gateway** (from `gateway_pc/`)
 
@@ -63,7 +67,7 @@ npm start
 ## Roadmap
 
 - Temperature prediction (machine learning)
-- Physical prototype
+- Physical prototype: assembly and calibration
 - Secured Firebase rules
 - Node-RED integration
 

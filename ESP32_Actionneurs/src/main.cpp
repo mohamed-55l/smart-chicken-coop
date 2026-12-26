@@ -1,232 +1,97 @@
-#include <WiFi.h>
+// Actuator node: same program for the Wokwi simulation and the real board.
+// The MQTT topics and commands are sent by the Python gateway: do not
+// rename them.
 #include <PubSubClient.h>
-#include <ESP32Servo.h>
+#include <WiFi.h>
+#include "actuators.h"
 
-// ================ WIFI ================
-const char* ssid = "Wokwi-GUEST";
-const char* password = "";
+// WiFi: the simulator has its own network, the real board uses secrets.h
+#ifdef WOKWI
+#define WIFI_SSID "Wokwi-GUEST"
+#define WIFI_PASSWORD ""
+#else
+#include "secrets.h"
+#endif
 
 // ================ MQTT ================
-const char* mqtt_server = "broker.hivemq.com";
-const int mqtt_port = 1883;
-
-// IMPORTANT : changez ce prefixe (identique dans les 3 projets)
 #define PREFIX "poulailler-k7x92/"
+const char* TOPIC_DOOR = PREFIX "commandes/porte";
+const char* TOPIC_FAN = PREFIX "commandes/ventilo";
+const char* TOPIC_LED = PREFIX "commandes/led";
+const char* TOPIC_BUZZER = PREFIX "commandes/buzzer";
 
-const char* topic_cmd_porte  = PREFIX "commandes/porte";
-const char* topic_cmd_ventilo = PREFIX "commandes/ventilo";
-const char* topic_cmd_led    = PREFIX "commandes/led";
-const char* topic_cmd_buzzer = PREFIX "commandes/buzzer";
+WiFiClient wifiClient;
+PubSubClient mqtt(wifiClient);
 
-WiFiClient espClient;
-PubSubClient client(espClient);
-
-// ================ ACTIONNEURS ================
-const int servoPin = 18;
-const int buzzerPin = 23;
-const int ledRedPin = 15;
-const int ledGreenPin = 2;
-const int ledBluePin = 4;
-// Ventilateur : moteur pas a pas bipolaire pilote par un driver A4988
-const int stepPin = 5;
-const int dirPin = 19;
-const unsigned long STEP_HALF_PERIOD_US = 1500;  // ~100 tr/min (200 pas/tour)
-
-bool ventiloOn = false;
-bool stepLevel = false;
-unsigned long lastStepToggle = 0;
+const unsigned long RECONNECT_INTERVAL = 5000;
 unsigned long lastReconnect = 0;
 
-const int BUZZER_CH = 4;  // canal LEDC (core 2.x), evite le conflit avec le servo
-
-Servo porteServo;
-
-// ================ BUZZER ================
-void buzzerOn() {
-#if ESP_ARDUINO_VERSION_MAJOR >= 3
-  ledcWriteTone(buzzerPin, 2000);
-#else
-  ledcWriteTone(BUZZER_CH, 2000);
-#endif
-}
-
-void buzzerOff() {
-#if ESP_ARDUINO_VERSION_MAJOR >= 3
-  ledcWriteTone(buzzerPin, 0);
-#else
-  ledcWriteTone(BUZZER_CH, 0);
-#endif
-}
-
-// ================ LED RGB ================
-void setRGBColor(bool r, bool g, bool b) {
-  digitalWrite(ledRedPin, r ? HIGH : LOW);
-  digitalWrite(ledGreenPin, g ? HIGH : LOW);
-  digitalWrite(ledBluePin, b ? HIGH : LOW);
-}
-
-// ================ WIFI ================
-void setup_wifi() {
-  Serial.print("Connexion WiFi...");
-  WiFi.mode(WIFI_STA);
-  WiFi.begin(ssid, password);
-
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
-    Serial.print(".");
-  }
-
-  Serial.println();
-  Serial.println("WiFi connecte !");
-}
-
-// ================ CALLBACK MQTT ================
-void callback(char* topic, byte* payload, unsigned int length) {
-  char message[30];
-
-  if (length == 0 || length >= sizeof(message)) {
-    return;
-  }
-
+// ================ COMMANDS ================
+void onMessage(char* topic, byte* payload, unsigned int length) {
+  char message[16];
+  if (length == 0 || length >= sizeof(message)) return;
   memcpy(message, payload, length);
   message[length] = '\0';
+  Serial.printf("Command [%s] : %s\n", topic, message);
 
-  Serial.println("-------------------------");
-  Serial.print("Commande recue [");
-  Serial.print(topic);
-  Serial.print("] : ");
-  Serial.println(message);
+  auto topicIs = [&](const char* t) { return strcmp(topic, t) == 0; };
+  auto messageIs = [&](const char* m) { return strcmp(message, m) == 0; };
 
-  if (strcmp(topic, topic_cmd_porte) == 0) {
-    if (strcmp(message, "OPEN") == 0) {
-      porteServo.write(90);
-      Serial.println("Porte ouverte - 90 degres");
-    } else if (strcmp(message, "CLOSE") == 0) {
-      porteServo.write(0);
-      Serial.println("Porte fermee - 0 degres");
-    }
-  }
-  else if (strcmp(topic, topic_cmd_ventilo) == 0) {
-    if (strcmp(message, "ON") == 0) {
-      ventiloOn = true;
-      Serial.println("Ventilateur ON");
-    } else if (strcmp(message, "OFF") == 0) {
-      ventiloOn = false;
-      Serial.println("Ventilateur OFF");
-    }
-  }
-  else if (strcmp(topic, topic_cmd_led) == 0) {
-    if (strcmp(message, "VERT") == 0) {
-      setRGBColor(false, true, false);
-      Serial.println("LED VERTE");
-    } else if (strcmp(message, "ORANGE") == 0) {
-      setRGBColor(true, true, false);
-      Serial.println("LED ORANGE");
-    } else if (strcmp(message, "ROUGE") == 0) {
-      setRGBColor(true, false, false);
-      Serial.println("LED ROUGE");
-    } else if (strcmp(message, "OFF") == 0) {
-      setRGBColor(false, false, false);
-      Serial.println("LED OFF");
-    }
-  }
-  else if (strcmp(topic, topic_cmd_buzzer) == 0) {
-    if (strcmp(message, "ON") == 0) {
-      buzzerOn();
-      Serial.println("BUZZER ON");
-    } else if (strcmp(message, "OFF") == 0) {
-      buzzerOff();
-      Serial.println("BUZZER OFF");
-    }
+  if (topicIs(TOPIC_DOOR)) {
+    if (messageIs("OPEN")) setDoor(true);
+    else if (messageIs("CLOSE")) setDoor(false);
+  } else if (topicIs(TOPIC_FAN)) {
+    if (messageIs("ON")) setFan(true);
+    else if (messageIs("OFF")) setFan(false);
+  } else if (topicIs(TOPIC_LED)) {
+    if (messageIs("VERT")) setLed(0, 255, 0);
+    else if (messageIs("ORANGE")) setLed(255, 80, 0);
+    else if (messageIs("ROUGE")) setLed(255, 0, 0);
+    else if (messageIs("OFF")) setLed(0, 0, 0);
+  } else if (topicIs(TOPIC_BUZZER)) {
+    if (messageIs("ON")) setBuzzer(true);
+    else if (messageIs("OFF")) setBuzzer(false);
   }
 }
 
-// ================ RECONNEXION MQTT (non bloquant) ================
-// Non bloquant pour que le moteur du ventilateur continue de tourner.
-void reconnect() {
-  if (millis() - lastReconnect < 2000) return;
+// ================ CONNECTION ================
+void maintainConnection() {
+  if (mqtt.connected()) {
+    mqtt.loop();
+    return;
+  }
+  if (WiFi.status() != WL_CONNECTED) return;
+  if (millis() - lastReconnect < RECONNECT_INTERVAL) return;
   lastReconnect = millis();
 
-  Serial.print("Connexion HiveMQ Actionneurs...");
-
-  String clientId = "Poulailler_Act_" + String((uint32_t)ESP.getEfuseMac(), HEX);
-
-  if (client.connect(clientId.c_str())) {
-    Serial.println("Connecte !");
-
-    client.subscribe(topic_cmd_porte);
-    client.subscribe(topic_cmd_ventilo);
-    client.subscribe(topic_cmd_led);
-    client.subscribe(topic_cmd_buzzer);
-
-    Serial.println("Abonne aux quatre topics.");
+  String clientId = "Coop_Actuators_" + String((uint32_t)(ESP.getEfuseMac() >> 16), HEX);
+  Serial.printf("WiFi OK (%s), connecting to MQTT... ", WiFi.localIP().toString().c_str());
+  if (mqtt.connect(clientId.c_str())) {
+    Serial.println("connected");
+    mqtt.subscribe(TOPIC_DOOR);
+    mqtt.subscribe(TOPIC_FAN);
+    mqtt.subscribe(TOPIC_LED);
+    mqtt.subscribe(TOPIC_BUZZER);
   } else {
-    Serial.print("Echec MQTT : ");
-    Serial.println(client.state());
+    Serial.printf("failed, code %d\n", mqtt.state());
   }
 }
 
-// ================ VENTILATEUR (pas a pas) ================
-void updateVentilo() {
-  if (!ventiloOn) return;
-
-  unsigned long now = micros();
-  if (now - lastStepToggle >= STEP_HALF_PERIOD_US) {
-    lastStepToggle = now;
-    stepLevel = !stepLevel;
-    digitalWrite(stepPin, stepLevel ? HIGH : LOW);
-  }
-}
-
-// ================ SETUP ================
 void setup() {
   Serial.begin(115200);
+  setupActuators();
+  setLed(0, 0, 255);  // blue: waiting for the first command
 
-  // Sorties
-  pinMode(ledRedPin, OUTPUT);
-  pinMode(ledGreenPin, OUTPUT);
-  pinMode(ledBluePin, OUTPUT);
-  pinMode(stepPin, OUTPUT);
-  pinMode(dirPin, OUTPUT);
-  digitalWrite(dirPin, HIGH);
-  digitalWrite(stepPin, LOW);
+  WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
-  // Buzzer (LEDC)
-#if ESP_ARDUINO_VERSION_MAJOR >= 3
-  ledcAttach(buzzerPin, 2000, 8);
-#else
-  ledcSetup(BUZZER_CH, 2000, 8);
-  ledcAttachPin(buzzerPin, BUZZER_CH);
-#endif
-  buzzerOff();
-
-  // Servo
-  ESP32PWM::allocateTimer(0);
-  porteServo.setPeriodHertz(50);
-  porteServo.attach(servoPin, 500, 2400);
-  porteServo.write(0);
-
-  // Etat initial
-  setRGBColor(false, true, false);
-  ventiloOn = false;
-
-  setup_wifi();
-
-  client.setServer(mqtt_server, mqtt_port);
-  client.setCallback(callback);
+  mqtt.setServer("broker.hivemq.com", 1883);
+  mqtt.setSocketTimeout(3);
+  mqtt.setCallback(onMessage);
 }
 
-// ================ LOOP ================
 void loop() {
-  if (WiFi.status() != WL_CONNECTED) {
-    setup_wifi();
-  }
-
-  if (!client.connected()) {
-    reconnect();
-  } else {
-    client.loop();
-  }
-
-  updateVentilo();
+  maintainConnection();
+  updateDoor();
 }
