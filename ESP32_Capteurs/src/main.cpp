@@ -6,6 +6,7 @@
 #include <Wire.h>
 #include "config.h"
 #include "oled.h"
+#include "water.h"
 
 // WiFi: the simulator has its own network, the real board uses secrets.h
 #ifdef WOKWI
@@ -76,7 +77,7 @@ void checkButton() {
 }
 
 // ================ OLED ================
-void drawScreen(bool dhtOk, float t, float h, int light, int water) {
+void drawScreen(bool dhtOk, float t, float h, int light, WaterReading water) {
   if (!oledOk) return;
   display.clearDisplay();
   display.setCursor(0, 0);
@@ -89,10 +90,12 @@ void drawScreen(bool dhtOk, float t, float h, int light, int water) {
   else display.print("Erreur DHT");
 
   display.setCursor(0, 34);
-  display.printf("Lum  : %d %%\nEau  : %d %%", light, water);
+  display.printf("Lum  : %d %%\n", light);
+  if (water.ok) display.printf("Eau  : %d %%", water.percent);
+  else display.print("Eau  : erreur");
 
   display.drawRect(0, 54, 128, 10, SSD1306_WHITE);
-  display.fillRect(2, 56, 124 * water / 100, 6, SSD1306_WHITE);
+  display.fillRect(2, 56, 124 * water.percent / 100, 6, SSD1306_WHITE);
   display.show();
 }
 
@@ -101,6 +104,7 @@ void setup() {
   Serial.begin(115200);
   pinMode(PIN_BUTTON, INPUT_PULLUP);
   dht.begin();
+  setupWater();
   Wire.begin(PIN_SDA, PIN_SCL);
 
   oledOk = display.start();
@@ -131,7 +135,7 @@ void loop() {
   float t = dht.readTemperature();
   bool dhtOk = !isnan(h) && !isnan(t);
   int light = toPercent(readAnalogAverage(PIN_LDR), LDR_RAW_DARK, LDR_RAW_BRIGHT);
-  int water = toPercent(readAnalogAverage(PIN_WATER), WATER_RAW_EMPTY, WATER_RAW_FULL);
+  WaterReading water = readWater();
 
   if (mqtt.connected()) {
     if (dhtOk) {
@@ -139,12 +143,13 @@ void loop() {
       publishValue(TOPIC_HUM, "humidite", h, 1);
     }
     publishValue(TOPIC_LIGHT, "lumiere", light, 0);
-    publishValue(TOPIC_WATER, "eau", water, 0);
+    if (water.ok) publishValue(TOPIC_WATER, "eau", water.percent, 0);
   }
 
   drawScreen(dhtOk, t, h, light, water);
   if (!dhtOk) Serial.println("DHT error");
+  if (!water.ok) Serial.println("Water sensor error: no echo");
   Serial.printf("WiFi:%s MQTT:%s T:%.1f H:%.0f Light:%d Water:%d\n",
                 WiFi.status() == WL_CONNECTED ? "ok" : "--", mqtt.connected() ? "ok" : "--",
-                t, h, light, water);
+                t, h, light, water.percent);
 }

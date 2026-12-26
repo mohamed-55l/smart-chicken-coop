@@ -24,13 +24,36 @@ adapter GND ── ESP32 GND
 | | Data (yellow) | GPIO 4 |
 | Light sensor module | VCC | 3V3 |
 | | GND | GND |
-| | **AO** (not DO) | GPIO 34 |
-| Potentiometer (water level) | Outer pins | 3V3 and GND |
-| | Middle pin | GPIO 35 |
+| | AO, or DO if there is no AO | GPIO 34 |
+| HC-SR04 (water level) | VCC | **VIN / 5V** of the ESP32 |
+| | GND | GND |
+| | TRIG | GPIO 26 |
+| | **ECHO** | GPIO 27 **through the resistors below** |
 | Push button | One side | GPIO 25 |
 | | Opposite side | GND |
 | OLED 0.96" | VCC / GND | 3V3 / GND |
 | | SDA / SCL | GPIO 21 / GPIO 22 |
+
+### HC-SR04: protect the ESP32
+
+ECHO outputs 5V, but an ESP32 pin accepts 3.3V maximum. Three 1 kΩ resistors
+bring it down to 3.3V. **Never connect ECHO directly to the ESP32.**
+
+```
+ECHO ──[1 kΩ]──┬── GPIO 27
+               │
+             [1 kΩ]
+               │
+             [1 kΩ]
+               │
+              GND
+```
+
+- VCC goes directly to VIN, **not** to the breadboard + rail (that rail is 3V3).
+- Fix the sensor above the tank, looking straight down, and keep it dry.
+- Leave at least 3 cm between the sensor and the highest water level.
+- Measure the distances of the empty and the full tank with the `test` program,
+  then write them in `config.h` (`WATER_EMPTY_MM`, `WATER_FULL_MM`).
 
 If the DHT21 is a bare sensor without a module board, add a 10 kΩ resistor between Data and 3V3.
 Always trust the labels printed on the part over the wire colors.

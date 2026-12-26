@@ -4,6 +4,7 @@
 #include <Wire.h>
 #include "config.h"
 #include "oled.h"
+#include "water.h"
 
 DHT dht(PIN_DHT, DHT_TYPE);
 CoopDisplay display;
@@ -18,6 +19,7 @@ void setup() {
   Serial.begin(115200);
   pinMode(PIN_BUTTON, INPUT_PULLUP);
   dht.begin();
+  setupWater();
   Wire.begin(PIN_SDA, PIN_SCL);
 
   Serial.println("\n=== SENSOR NODE TEST ===");
@@ -41,14 +43,15 @@ void loop() {
   float t = dht.readTemperature();
   float h = dht.readHumidity();
   int ldr = readAnalogAverage(PIN_LDR);
-  int water = readAnalogAverage(PIN_WATER);
+  WaterReading water = readWater();
 
   Serial.println("------------------------------");
   Serial.printf("OLED   : %s\n", oledOk ? "OK" : "not found");
   if (isnan(t) || isnan(h)) Serial.println("DHT    : not found");
   else Serial.printf("DHT    : %.1f C  %.0f %%\n", t, h);
   Serial.printf("LIGHT  : raw %4d -> %d %%\n", ldr, toPercent(ldr, LDR_RAW_DARK, LDR_RAW_BRIGHT));
-  Serial.printf("WATER  : raw %4d -> %d %%\n", water, toPercent(water, WATER_RAW_EMPTY, WATER_RAW_FULL));
+  if (water.ok) Serial.printf("WATER  : %.1f cm -> %d %%\n", water.cm, water.percent);
+  else Serial.println("WATER  : no echo");
   Serial.printf("BUTTON : %s\n", digitalRead(PIN_BUTTON) == LOW ? "PRESSED" : "released");
   delay(2000);
 }
