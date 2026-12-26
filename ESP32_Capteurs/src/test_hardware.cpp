@@ -1,12 +1,12 @@
 // Hardware test: no WiFi, no MQTT.
 // Connect one part at a time and check its line in the serial monitor.
 #include <Arduino.h>
-#include <Adafruit_SSD1306.h>
 #include <Wire.h>
 #include "config.h"
+#include "oled.h"
 
 DHT dht(PIN_DHT, DHT_TYPE);
-Adafruit_SSD1306 display(128, 64, &Wire, -1);
+CoopDisplay display;
 bool oledOk = false;
 
 bool i2cPresent(uint8_t address) {
@@ -26,13 +26,14 @@ void setup() {
     if (i2cPresent(a)) Serial.printf("  0x%02X\n", a);
   }
 
-  oledOk = i2cPresent(OLED_ADDRESS) && display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDRESS);
+  oledOk = display.start();
   if (oledOk) {
-    display.clearDisplay();
     display.setTextColor(SSD1306_WHITE);
     display.setTextSize(2);
     display.println("OLED OK");
-    display.display();
+    bool sent = display.show();
+    Serial.printf("OLED controller: %s (status 0x%02X), image %s\n", display.controllerName(),
+                  display.statusByte(), sent ? "sent" : "NOT acknowledged");
   }
 }
 

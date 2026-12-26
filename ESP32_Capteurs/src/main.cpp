@@ -1,11 +1,11 @@
 // Sensor node: same program for the Wokwi simulation and the real board.
 // The MQTT topics and JSON keys are used by the Python gateway, Firebase,
 // ThingsBoard and Angular: do not rename them.
-#include <Adafruit_SSD1306.h>
 #include <PubSubClient.h>
 #include <WiFi.h>
 #include <Wire.h>
 #include "config.h"
+#include "oled.h"
 
 // WiFi: the simulator has its own network, the real board uses secrets.h
 #ifdef WOKWI
@@ -26,7 +26,7 @@ const char* TOPIC_ACK = PREFIX "capteurs/alerte";
 WiFiClient wifiClient;
 PubSubClient mqtt(wifiClient);
 DHT dht(PIN_DHT, DHT_TYPE);
-Adafruit_SSD1306 display(128, 64, &Wire, -1);
+CoopDisplay display;
 bool oledOk = false;
 
 // ================ TIMING ================
@@ -93,7 +93,7 @@ void drawScreen(bool dhtOk, float t, float h, int light, int water) {
 
   display.drawRect(0, 54, 128, 10, SSD1306_WHITE);
   display.fillRect(2, 56, 124 * water / 100, 6, SSD1306_WHITE);
-  display.display();
+  display.show();
 }
 
 // ================ SETUP ================
@@ -103,8 +103,7 @@ void setup() {
   dht.begin();
   Wire.begin(PIN_SDA, PIN_SCL);
 
-  Wire.beginTransmission(OLED_ADDRESS);
-  oledOk = Wire.endTransmission() == 0 && display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDRESS);
+  oledOk = display.start();
   if (oledOk) {
     display.setTextColor(SSD1306_WHITE);
     display.setTextSize(1);
