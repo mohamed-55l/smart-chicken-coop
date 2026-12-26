@@ -1,0 +1,32 @@
+<header class="entete">
+  <h1>🐔 Smart Poulailler</h1>
+  <div class="badges">
+    @if (mode(); as m) {
+      <span class="badge">{{ m === 'AUTO' ? '🤖 Mode auto' : '🖐️ Mode manuel' }}</span>
+    }
+    <span class="badge" [class.en-ligne]="connecte()" [class.hors-ligne]="!connecte()">
+      {{ connecte() ? 'Firebase connecté' : 'Firebase déconnecté' }}
+    </span>
+  </div>
+</header>
+
+<main>
+  @if (erreur()) {
+    <p class="avertissement">❌ Erreur Firebase : {{ erreur() }}</p>
+  }
+
+  <app-cartes-capteurs />
+
+  <div class="deux-colonnes">
+    <app-alertes />
+    <app-controle-manuel />
+  </div>
+
+  <h2 class="titre-section">📈 Historique (dernière heure)</h2>
+  <div class="grille-graphiques">
+    <app-graphique capteur="temperature" titre="🌡️ Température (°C)" unite="°C" couleur="#e8590c" />
+    <app-graphique capteur="humidite" titre="💦 Humidité (%)" unite="%" couleur="#1c7ed6" />
+    <app-graphique capteur="lumiere" titre="☀️ Luminosité (%)" unite="%" couleur="#f59f00" />
+    <app-graphique capteur="eau" titre="💧 Niveau d'eau (%)" unite="%" couleur="#0ca678" />
+  </div>
+</main>

@@ -1,0 +1,149 @@
+/* ================= COULEURS (clair / sombre) ================= */
+:root {
+  --fond: #f4f6f8;
+  --carte: #ffffff;
+  --texte: #1f2933;
+  --discret: #6b7785;
+  --bordure: #e1e5ea;
+  --accent: #2f7ed8;
+  --vert: #2b8a3e;
+  --orange: #e8590c;
+  --rouge: #c92a2a;
+  --fond-orange: #fff4e6;
+  --fond-rouge: #fff5f5;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #111418;
+    --carte: #1b2027;
+    --texte: #e6e9ed;
+    --discret: #96a1ad;
+    --bordure: #2c333c;
+    --accent: #5c9ded;
+    --vert: #51cf66;
+    --orange: #ff922b;
+    --rouge: #ff6b6b;
+    --fond-orange: #3a2a17;
+    --fond-rouge: #3b1d1f;
+    color-scheme: dark;
+  }
+}
+
+/* ================= BASE ================= */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.4;
+}
+
+main { max-width: 1200px; margin: 0 auto; padding: 16px; }
+
+h1 { font-size: 1.4rem; margin: 0; }
+h2 { font-size: 1.1rem; margin: 0 0 12px; }
+h3 { font-size: 0.95rem; margin: 0 0 8px; }
+
+/* ================= ENTETE ================= */
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--carte);
+  border-bottom: 1px solid var(--bordure);
+}
+.badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.badge {
+  font-size: 0.8rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--bordure);
+}
+.badge.en-ligne { color: var(--vert); border-color: var(--vert); }
+.badge.hors-ligne { color: var(--rouge); border-color: var(--rouge); }
+
+/* ================= CARTES ================= */
+.grille-cartes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.carte, .panneau {
+  background: var(--carte);
+  border: 1px solid var(--bordure);
+  border-radius: 12px;
+  padding: 14px;
+}
+.carte.perimee { border-color: var(--orange); }
+.carte-titre { color: var(--discret); font-size: 0.85rem; }
+.carte-valeur { font-size: 2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.carte-valeur.vide { color: var(--discret); }
+.carte-etat { font-size: 1.2rem; font-weight: 600; margin-top: 4px; display: flex; align-items: center; gap: 8px; }
+.carte-info { color: var(--discret); font-size: 0.75rem; }
+.unite { font-size: 1rem; color: var(--discret); margin-left: 2px; }
+
+.pastille { width: 14px; height: 14px; border-radius: 50%; background: var(--bordure); display: inline-block; }
+.pastille[data-couleur='VERT'] { background: #40c057; }
+.pastille[data-couleur='ORANGE'] { background: #fd7e14; }
+.pastille[data-couleur='ROUGE'] { background: #fa5252; }
+
+/* ================= PANNEAUX ================= */
+.deux-colonnes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.discret { color: var(--discret); font-size: 0.85rem; margin: 8px 0 0; }
+.ok { color: var(--vert); margin: 0; }
+.avertissement {
+  color: var(--orange);
+  background: var(--fond-orange);
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+
+.liste-alertes { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.liste-alertes li { padding: 8px 10px; border-radius: 8px; font-weight: 500; }
+.liste-alertes li.orange { background: var(--fond-orange); color: var(--orange); }
+.liste-alertes li.rouge { background: var(--fond-rouge); color: var(--rouge); }
+
+/* ================= CONTROLE ================= */
+.ligne {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+.segment { display: flex; border: 1px solid var(--bordure); border-radius: 8px; overflow: hidden; }
+.segment button {
+  border: none;
+  background: transparent;
+  color: var(--texte);
+  padding: 8px 14px;
+  font: inherit;
+  cursor: pointer;
+}
+.segment button + button { border-left: 1px solid var(--bordure); }
+.segment button.actif { background: var(--accent); color: #fff; }
+.segment button:disabled { cursor: not-allowed; opacity: 0.45; }
+.segment button.actif:disabled { opacity: 0.8; }
+
+/* ================= GRAPHIQUES ================= */
+.titre-section { margin-top: 20px; }
+.grille-graphiques {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 12px;
+}
+.zone-graphique { position: relative; height: 220px; }

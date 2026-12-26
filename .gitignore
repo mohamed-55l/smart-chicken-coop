@@ -1,0 +1,32 @@
+# Personal configuration: NEVER PUBLISH
+HOME/
+.claude/
+.env
+.env.*
+secrets.h
+*firebase-adminsdk*.json
+
+# PlatformIO
+.pio/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Angular / Node
+node_modules/
+dist/
+.angular/
+
+# Old backups (replaced by the Git history)
+gateway_pc/main_backup.py
+gateway_pc/main_avant_*.py
+
+# Tool-generated files
+gateway_pc/.github/
+
+# System
+.DS_Store
+Thumbs.db

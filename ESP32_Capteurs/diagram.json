@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "author": "Poulailler IoT",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-dht22", "id": "dht", "top": -120, "left": 300, "attrs": {} },
+    { "type": "wokwi-photoresistor-sensor", "id": "ldr", "top": 30, "left": 320, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "water", "top": 160, "left": 320, "attrs": {} },
+    { "type": "wokwi-pushbutton", "id": "button", "top": 300, "left": 320, "attrs": { "color": "green", "xray": "1" } },
+    { "type": "wokwi-lcd1602", "id": "lcd", "top": 350, "left": -150, "attrs": { "pins": "i2c" } }
+  ],
+  "connections": [
+    ["esp:3V3", "dht:VCC", "red", []],
+    ["esp:GND.1", "dht:GND", "black", []],
+    ["esp:4", "dht:SDA", "green", []],
+
+    ["esp:3V3", "ldr:VCC", "red", []],
+    ["esp:GND.1", "ldr:GND", "black", []],
+    ["esp:34", "ldr:AO", "green", []],
+
+    ["esp:3V3", "water:VCC", "red", []],
+    ["esp:GND.1", "water:GND", "black", []],
+    ["esp:35", "water:SIG", "green", []],
+
+    ["esp:GND.1", "button:1.l", "black", []],
+    ["esp:25", "button:2.l", "green", []],
+
+    ["esp:5V", "lcd:VCC", "red", []],
+    ["esp:GND.1", "lcd:GND", "black", []],
+    ["esp:21", "lcd:SDA", "green", []],
+    ["esp:22", "lcd:SCL", "blue", []]
+  ],
+  "dependencies": {}
+}
