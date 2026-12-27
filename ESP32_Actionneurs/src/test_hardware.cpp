@@ -7,7 +7,7 @@ void printMenu() {
   Serial.println("o/c : door open / close");
   Serial.println("f/s : fan on / off");
   Serial.println("r/g/b/y : LED red / green / blue / orange,  x : LED off");
-  Serial.println("z   : buzzer, 1 second");
+  Serial.println("z   : buzzer, 5 tones");
 }
 
 void setup() {
@@ -32,8 +32,12 @@ void loop() {
     case 'y': setLed(255, 80, 0); break;
     case 'x': setLed(0, 0, 0); break;
     case 'z':
-      setBuzzer(true);
-      delay(1000);
+      // Several tones: a passive buzzer is much louder near its own frequency.
+      for (int hz : {1000, 2000, 2700, 3500, 4000}) {
+        Serial.printf("%d Hz\n", hz);
+        ledcWriteTone(CH_BUZZER, hz);
+        delay(800);
+      }
       setBuzzer(false);
       break;
     case '\r':
