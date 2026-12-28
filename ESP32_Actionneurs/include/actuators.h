@@ -34,7 +34,10 @@ Servo doorServo;
 int doorAngle = DOOR_CLOSED_ANGLE;
 int doorTarget = DOOR_CLOSED_ANGLE;
 
+bool fanOn = false;
+
 inline void setFan(bool on) {
+  fanOn = on;
   digitalWrite(PIN_RELAY, on != RELAY_ACTIVE_LOW ? HIGH : LOW);
 }
 

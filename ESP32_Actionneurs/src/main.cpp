@@ -4,6 +4,7 @@
 #include <PubSubClient.h>
 #include <WiFi.h>
 #include "actuators.h"
+#include "voice_alerts.h"
 
 // WiFi: the simulator has its own network, the real board uses secrets.h
 #ifdef WOKWI
@@ -19,6 +20,11 @@ const char* TOPIC_DOOR = PREFIX "commandes/porte";
 const char* TOPIC_FAN = PREFIX "commandes/ventilo";
 const char* TOPIC_LED = PREFIX "commandes/led";
 const char* TOPIC_BUZZER = PREFIX "commandes/buzzer";
+// Sensor values, only used to choose the voice messages.
+const char* TOPIC_TEMP = PREFIX "capteurs/temperature";
+const char* TOPIC_HUM = PREFIX "capteurs/humidite";
+const char* TOPIC_WATER = PREFIX "capteurs/eau";
+const char* TOPIC_ACK = PREFIX "capteurs/alerte";
 
 WiFiClient wifiClient;
 PubSubClient mqtt(wifiClient);
@@ -27,19 +33,28 @@ const unsigned long RECONNECT_INTERVAL = 5000;
 unsigned long lastReconnect = 0;
 
 // ================ COMMANDS ================
+// Reads the number in {"key":12.3}. Returns false if there is none.
+bool readValue(const char* json, float& value) {
+  const char* colon = strchr(json, ':');
+  if (!colon) return false;
+  char* end;
+  value = strtof(colon + 1, &end);
+  return end != colon + 1 && isfinite(value);
+}
+
 void onMessage(char* topic, byte* payload, unsigned int length) {
-  char message[16];
+  char message[64];
   if (length == 0 || length >= sizeof(message)) return;
   memcpy(message, payload, length);
   message[length] = '\0';
-  Serial.printf("Command [%s] : %s\n", topic, message);
+  Serial.printf("Message [%s] : %s\n", topic, message);
 
   auto topicIs = [&](const char* t) { return strcmp(topic, t) == 0; };
   auto messageIs = [&](const char* m) { return strcmp(message, m) == 0; };
 
   if (topicIs(TOPIC_DOOR)) {
-    if (messageIs("OPEN")) setDoor(true);
-    else if (messageIs("CLOSE")) setDoor(false);
+    if (messageIs("OPEN")) moveDoor(true);
+    else if (messageIs("CLOSE")) moveDoor(false);
   } else if (topicIs(TOPIC_FAN)) {
     if (messageIs("ON")) setFan(true);
     else if (messageIs("OFF")) setFan(false);
@@ -51,6 +66,14 @@ void onMessage(char* topic, byte* payload, unsigned int length) {
   } else if (topicIs(TOPIC_BUZZER)) {
     if (messageIs("ON")) setBuzzer(true);
     else if (messageIs("OFF")) setBuzzer(false);
+  } else if (topicIs(TOPIC_ACK)) {
+    if (strstr(message, "ACQUITTEE")) onAcknowledged();
+  } else {
+    float value;
+    if (!readValue(message, value)) return;
+    if (topicIs(TOPIC_TEMP)) onTemperature(value);
+    else if (topicIs(TOPIC_HUM)) onHumidity(value);
+    else if (topicIs(TOPIC_WATER)) onWater(value);
   }
 }
 
@@ -72,6 +95,13 @@ void maintainConnection() {
     mqtt.subscribe(TOPIC_FAN);
     mqtt.subscribe(TOPIC_LED);
     mqtt.subscribe(TOPIC_BUZZER);
+    mqtt.subscribe(TOPIC_TEMP);
+    mqtt.subscribe(TOPIC_HUM);
+    mqtt.subscribe(TOPIC_WATER);
+    mqtt.subscribe(TOPIC_ACK);
+    static bool welcomed = false;
+    if (!welcomed) say(VOICE_WELCOME);
+    welcomed = true;
   } else {
     Serial.printf("failed, code %d\n", mqtt.state());
   }
@@ -80,6 +110,7 @@ void maintainConnection() {
 void setup() {
   Serial.begin(115200);
   setupActuators();
+  setupVoice();
   setLed(0, 0, 255);  // blue: waiting for the first command
 
   WiFi.mode(WIFI_STA);
@@ -94,4 +125,5 @@ void setup() {
 void loop() {
   maintainConnection();
   updateDoor();
+  updateVoice();
 }
